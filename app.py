@@ -1499,7 +1499,7 @@ def _clasificar_tanque_inventario(planta, tk_nombre, producto):
     tk_u = (tk_nombre or '').strip().upper()
     prod_u = (producto or '').strip().upper()
 
-    if 'CONSUMO INTERNO' in tk_u or 'COMBUSTIBLE' in prod_u or (planta == 'madrid' and tk_u == 'TK-24'):
+    if 'CONSUMO INTERNO' in tk_u or 'COMBUSTIBLE' in prod_u or (planta == 'madrid' and tk_u == 'TK-24') or (planta == 'cartagena' and tk_u == 'TK-102'):
         return None
     if 'CRUDO' in prod_u:
         return 'Crudo'
@@ -1507,7 +1507,7 @@ def _clasificar_tanque_inventario(planta, tk_nombre, producto):
         return 'Diluyente'
     if 'MGO' in prod_u or 'FO4' in prod_u or 'F04' in prod_u:
         return 'MGO'
-    if 'FO6' in prod_u or 'F06' in prod_u or 'IFO' in prod_u:
+    if 'FO6' in prod_u or 'F06' in prod_u:
         return 'FO6'
     return None
 

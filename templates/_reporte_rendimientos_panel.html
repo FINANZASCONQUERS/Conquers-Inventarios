@@ -292,7 +292,7 @@
             </div>
             <div id="rr_ii"></div>
             <div class="rr-sub" id="rr_inv_hint" style="margin-top:4px;">
-                Calculado automáticamente con los tanques del día siguiente al corte (FO4 → MGO, IFO → FO6; Consumo Interno excluido).
+                Calculado automáticamente con los tanques del día siguiente al corte (FO4 → MGO; TK-102 y Consumo Interno excluidos).
             </div>
 
             {% if rr_can_edit %}
@@ -462,17 +462,17 @@
         const fechaEl = document.getElementById("rr_inv_fecha");
         const hintEl = document.getElementById("rr_inv_hint");
         let fechaText = "";
-        let hintText = "Calculado automáticamente con los tanques del día siguiente al corte (FO4 → MGO, IFO → FO6; Consumo Interno excluido).";
+        let hintText = "Calculado automáticamente con los tanques del día siguiente al corte (FO4 → MGO; TK-102 y Consumo Interno excluidos).";
 
         if (stateInvFecha && stateInvFechaReal && stateInvFechaReal < stateInvFecha) {
             fechaText = `Tanques del ${stateInvFecha} (último registro: ${stateInvFechaReal})`;
-            hintText = `Tanques del día siguiente (${stateInvFecha}; último registro disponible: ${stateInvFechaReal}). FO4 → MGO, IFO → FO6; Consumo Interno excluido.`;
+            hintText = `Tanques del día siguiente (${stateInvFecha}; último registro disponible: ${stateInvFechaReal}). FO4 → MGO; TK-102 y Consumo Interno excluidos.`;
         } else if (stateInvFecha && stateInvFechaReal) {
             fechaText = `Tanques del ${stateInvFecha}`;
-            hintText = `Calculado automáticamente con los tanques del ${stateInvFecha} (día siguiente al corte; FO4 → MGO, IFO → FO6; Consumo Interno excluido).`;
+            hintText = `Calculado automáticamente con los tanques del ${stateInvFecha} (día siguiente al corte; FO4 → MGO; TK-102 y Consumo Interno excluidos).`;
         } else if (stateInvFecha && !stateInvFechaReal) {
             fechaText = `Tanques del ${stateInvFecha} (sin registros)`;
-            hintText = `Sin registros de tanques para ${stateInvFecha} (día siguiente al corte). FO4 → MGO, IFO → FO6; Consumo Interno excluido.`;
+            hintText = `Sin registros de tanques para ${stateInvFecha} (día siguiente al corte). FO4 → MGO; TK-102 y Consumo Interno excluidos.`;
         }
 
         if (fechaEl) fechaEl.textContent = fechaText;
