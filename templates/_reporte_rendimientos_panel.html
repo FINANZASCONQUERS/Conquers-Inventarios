@@ -291,8 +291,8 @@
                 <span class="rr-badge-auto">Tanques</span>
             </div>
             <div id="rr_ii"></div>
-            <div class="rr-sub" style="margin-top:4px;">
-                Calculado automáticamente del cierre de tanques de esta fecha (FO4 → MGO, IFO → FO6; Consumo Interno excluido).
+            <div class="rr-sub" id="rr_inv_hint" style="margin-top:4px;">
+                Calculado automáticamente con los tanques del día siguiente al corte (FO4 → MGO, IFO → FO6; Consumo Interno excluido).
             </div>
 
             {% if rr_can_edit %}
@@ -366,7 +366,10 @@
             </div>
 
             <div class="rr-box rr-inventory">
-                <h3>INVENTARIO DE PRODUCTO DISPONIBLE</h3>
+                <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+                    <h3 style="margin:0;">INVENTARIO DE PRODUCTO DISPONIBLE</h3>
+                    <span class="rr-sub" id="rr_inv_fecha" style="font-weight:700;"></span>
+                </div>
                 <div class="rr-inv rr-invhead">
                     <div>PRODUCTO</div>
                     <div>VOLUMEN TOTAL</div>
@@ -412,6 +415,8 @@
     let stateMes = { crudo_procesado: 0, diluyente: 0, mgo: 0, fo6: 0, consumo_interno: 0 };
     let stateHist = {};
     let stateInv = {};
+    let stateInvFecha = "";
+    let stateInvFechaReal = "";
 
     const F = n => Number(n || 0).toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const parseNum = v => {
@@ -453,11 +458,34 @@
         }
     }
 
+    function updateInventoryDateLabels() {
+        const fechaEl = document.getElementById("rr_inv_fecha");
+        const hintEl = document.getElementById("rr_inv_hint");
+        let fechaText = "";
+        let hintText = "Calculado automáticamente con los tanques del día siguiente al corte (FO4 → MGO, IFO → FO6; Consumo Interno excluido).";
+
+        if (stateInvFecha && stateInvFechaReal && stateInvFechaReal < stateInvFecha) {
+            fechaText = `Tanques del ${stateInvFecha} (último registro: ${stateInvFechaReal})`;
+            hintText = `Tanques del día siguiente (${stateInvFecha}; último registro disponible: ${stateInvFechaReal}). FO4 → MGO, IFO → FO6; Consumo Interno excluido.`;
+        } else if (stateInvFecha && stateInvFechaReal) {
+            fechaText = `Tanques del ${stateInvFecha}`;
+            hintText = `Calculado automáticamente con los tanques del ${stateInvFecha} (día siguiente al corte; FO4 → MGO, IFO → FO6; Consumo Interno excluido).`;
+        } else if (stateInvFecha && !stateInvFechaReal) {
+            fechaText = `Tanques del ${stateInvFecha} (sin registros)`;
+            hintText = `Sin registros de tanques para ${stateInvFecha} (día siguiente al corte). FO4 → MGO, IFO → FO6; Consumo Interno excluido.`;
+        }
+
+        if (fechaEl) fechaEl.textContent = fechaText;
+        if (hintEl) hintEl.textContent = hintText;
+    }
+
     function applyPayload(data) {
         payload = data || {};
         const dia = payload.dia || {};
         stateHist = Object.assign({}, payload.historial_mes || {});
         stateInv = payload.inventario || {};
+        stateInvFecha = payload.fecha_inventario || "";
+        stateInvFechaReal = payload.fecha_inventario_real || "";
 
         if (payload.fecha && document.getElementById("rr_fecha")) {
             document.getElementById("rr_fecha").value = payload.fecha;
@@ -479,6 +507,7 @@
             if (inp) inp.value = F(bbl);
         });
 
+        updateInventoryDateLabels();
         rrRender();
     }
 

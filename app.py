@@ -1579,6 +1579,9 @@ def _obtener_payload_rendimientos(planta, fecha_seleccionada, datos_tanques):
         registro_dia["sin_registro"] = False
 
     inventario = _calcular_inventario_disponible_desde_tanques(planta, datos_tanques)
+    fecha_inventario_objetivo = fecha_seleccionada + timedelta(days=1)
+    fechas_tks = [fila.get("FECHA") for fila in (datos_tanques or []) if fila.get("FECHA")]
+    fecha_inventario_real = max(fechas_tks) if fechas_tks else None
 
     fechas_prod_rows = (
         db.session.query(ProduccionDiariaPlanta.fecha)
@@ -1590,6 +1593,8 @@ def _obtener_payload_rendimientos(planta, fecha_seleccionada, datos_tanques):
     return {
         "planta": planta,
         "fecha": fecha_seleccionada.isoformat(),
+        "fecha_inventario": fecha_inventario_objetivo.isoformat(),
+        "fecha_inventario_real": fecha_inventario_real,
         "dia": registro_dia,
         "historial_mes": historial_mes,
         "inventario": inventario,
@@ -6119,7 +6124,14 @@ def reporte_planta():
     # Fechas con registro para colorear
     puede_ver_rend = _puede_ver_rendimientos('cartagena')
     puede_editar_prod = _puede_editar_rendimientos('cartagena')
-    rendimientos_payload = _obtener_payload_rendimientos('cartagena', fecha_seleccionada, datos_planta_js) if puede_ver_rend else {}
+    rendimientos_payload = (
+        _obtener_payload_rendimientos(
+            'cartagena',
+            fecha_seleccionada,
+            _obtener_tanques_snapshot_para_rendimientos('cartagena', fecha_seleccionada),
+        )
+        if puede_ver_rend else {}
+    )
     try:
         dias_rows = (db.session
             .query(func.date(RegistroPlanta.timestamp).label('dia'))
@@ -6240,7 +6252,14 @@ def reporte_planta_madrid():
 
     puede_ver_rend = _puede_ver_rendimientos('madrid')
     puede_editar_prod = _puede_editar_rendimientos('madrid')
-    rendimientos_payload = _obtener_payload_rendimientos('madrid', fecha_seleccionada, datos_planta_js) if puede_ver_rend else {}
+    rendimientos_payload = (
+        _obtener_payload_rendimientos(
+            'madrid',
+            fecha_seleccionada,
+            _obtener_tanques_snapshot_para_rendimientos('madrid', fecha_seleccionada),
+        )
+        if puede_ver_rend else {}
+    )
     try:
         dias_rows = (db.session
             .query(func.date(RegistroPlantaMadrid.timestamp).label('dia'))
@@ -10627,7 +10646,8 @@ def guardar_registro_planta_madrid():
 
 
 def _obtener_tanques_snapshot_para_rendimientos(planta, fecha_seleccionada):
-    timestamp_limite = datetime.combine(fecha_seleccionada, time.max)
+    fecha_inventario = fecha_seleccionada + timedelta(days=1)
+    timestamp_limite = datetime.combine(fecha_inventario, time.max)
     if planta == 'madrid':
         registros = _obtener_ultimos_registros_tanques(RegistroPlantaMadrid, timestamp_limite)
         try:
@@ -10646,6 +10666,7 @@ def _obtener_tanques_snapshot_para_rendimientos(planta, fecha_seleccionada):
                 "TK": r.tk,
                 "PRODUCTO": defaults_map.get(r.tk) or r.producto or "",
                 "BLS_60": r.bls_60,
+                "FECHA": r.timestamp.date().isoformat() if r.timestamp else None,
             })
         return out
     else:
@@ -10666,6 +10687,7 @@ def _obtener_tanques_snapshot_para_rendimientos(planta, fecha_seleccionada):
                 "TK": r.tk,
                 "PRODUCTO": "DILUYENTE" if r.tk == "Consumo Interno" else (defaults_map.get(r.tk) or r.producto or ""),
                 "BLS_60": r.bls_60,
+                "FECHA": r.timestamp.date().isoformat() if r.timestamp else None,
             })
         return out
 
