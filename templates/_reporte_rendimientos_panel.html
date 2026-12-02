@@ -6,9 +6,10 @@
     }
     .rr-app {
         display: grid;
-        grid-template-columns: 280px 1fr;
+        grid-template-columns: 280px minmax(0, 980px);
         gap: 16px;
         align-items: start;
+        justify-content: center;
     }
     @media (max-width: 1100px) {
         .rr-app {
@@ -17,6 +18,9 @@
         .rr-panel {
             position: static !important;
             max-height: none !important;
+        }
+        .rr-report {
+            margin: 0 auto;
         }
     }
     .rr-panel, .rr-report, .rr-box, .rr-card {
@@ -34,6 +38,9 @@
         border: 1px solid #e2e8f0;
     }
     .rr-report {
+        width: 100%;
+        max-width: 980px;
+        box-sizing: border-box;
         padding: 28px;
         border-top: 6px solid {{ rr_accent }};
         box-shadow: 0 4px 20px rgba(16, 47, 80, 0.09);
@@ -131,7 +138,7 @@
         .rr-cards { grid-template-columns: 1fr; }
     }
     .rr-card, .rr-box {
-        padding: 16px;
+        padding: 14px;
         box-shadow: 0 3px 14px #dce3e9;
     }
     .rr-cards .rr-card {
@@ -146,14 +153,14 @@
         color: #102f50;
     }
     .rr-big {
-        font-size: 23px;
+        font-size: 20px;
         font-weight: 800;
         margin-top: 6px;
         color: #102f50;
     }
     .rr-grid {
         display: grid;
-        grid-template-columns: 1.7fr 1fr;
+        grid-template-columns: 1.55fr 1fr;
         gap: 14px;
     }
     @media (max-width: 900px) {
@@ -167,9 +174,9 @@
     }
     .rr-prod {
         display: grid;
-        grid-template-columns: 110px 125px 1fr 78px;
+        grid-template-columns: 94px 108px 1fr 68px;
         gap: 8px;
-        margin: 20px 0;
+        margin: 18px 0;
         font-weight: 700;
         font-size: 13px;
         align-items: center;
@@ -334,11 +341,11 @@
                 </div>
                 <div class="rr-card">
                     <b>CONSUMO INTERNO DIARIO</b>
-                    <div class="rr-big" id="rr_cons" style="color:{{ rr_cons_color | default(rr_accent) }};font-size:21px;white-space:nowrap">0,00 BBL</div>
+                    <div class="rr-big" id="rr_cons" style="color:{{ rr_cons_color | default(rr_accent) }};font-size:18px;white-space:nowrap">0,00 BBL</div>
                 </div>
                 <div class="rr-card">
                     <b>ACUMULADO CONSUMO INTERNO</b>
-                    <div class="rr-big" id="rr_rend" style="color:#b7770c;font-size:21px;white-space:nowrap">0,00 BBL</div>
+                    <div class="rr-big" id="rr_rend" style="color:#b7770c;font-size:18px;white-space:nowrap">0,00 BBL</div>
                 </div>
                 <div class="rr-card">
                     <b>ACUMULADO PRODUCCIÓN MES</b>
@@ -362,7 +369,7 @@
                 <div class="rr-sub" style="margin-bottom:6px;">
                     Crudo: volumen diario (BBL). Derivados: rendimiento diario (%) respecto al crudo. A la derecha: acumulados del mes en BBL.
                 </div>
-                <canvas id="rr_graf" width="1000" height="360"></canvas>
+                <canvas id="rr_graf" width="960" height="390"></canvas>
             </div>
 
             <div class="rr-box rr-inventory">
@@ -567,12 +574,12 @@
             .sort();
 
         const chartProducts = PRODUCTS.slice(0, 4);
-        const L = 90, R = 245, T = 55, B = 35, plotH = h - T - B;
+        const L = 70, R = 240, T = 52, B = 36, plotH = h - T - B;
         c.textBaseline = "middle";
 
         // Leyenda
         chartProducts.forEach((p, k) => {
-            const x = L + k * 215;
+            const x = L + k * 210;
             c.strokeStyle = p.color;
             c.lineWidth = 3;
             c.beginPath();
@@ -664,8 +671,8 @@
         document.getElementById("rr_corte").textContent = "CORTE " + fecha;
         document.getElementById("rr_tasa").textContent = F(crude) + " BBL";
         document.getElementById("rr_cr").textContent = F(mc) + " BBL";
-        document.getElementById("rr_cons").innerHTML = `${F(stateDia.consumo_interno)} BBL <span style="font-size:15px;font-weight:bold">(${F(safePct(stateDia.consumo_interno, crude))}%)</span>`;
-        document.getElementById("rr_rend").innerHTML = `${F(stateMes.consumo_interno)} BBL <span style="font-size:15px;font-weight:bold">(${F(safePct(stateMes.consumo_interno, mc))}%)</span>`;
+        document.getElementById("rr_cons").innerHTML = `${F(stateDia.consumo_interno)} BBL <span style="font-size:13px;font-weight:bold">(${F(safePct(stateDia.consumo_interno, crude))}%)</span>`;
+        document.getElementById("rr_rend").innerHTML = `${F(stateMes.consumo_interno)} BBL <span style="font-size:13px;font-weight:bold">(${F(safePct(stateMes.consumo_interno, mc))}%)</span>`;
 
         const derivDefs = [
             { key: "diluyente", label: "DILUYENTE", color: "#b7770c" },
@@ -779,11 +786,23 @@
         const doCapture = async () => {
             const target = document.getElementById("rr_reporte");
             if (!target) return;
-            const c = await window.html2canvas(target, { scale: 2, backgroundColor: "#eef2f6" });
-            const a = document.createElement("a");
-            a.href = c.toDataURL("image/png");
-            a.download = `${RR_CONFIG.pngPrefix}_${document.getElementById("rr_fecha").value}.png`;
-            a.click();
+            const prevWidth = target.style.width;
+            const prevMaxWidth = target.style.maxWidth;
+            const prevMinWidth = target.style.minWidth;
+            target.style.width = "980px";
+            target.style.maxWidth = "980px";
+            target.style.minWidth = "980px";
+            try {
+                const c = await window.html2canvas(target, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+                const a = document.createElement("a");
+                a.href = c.toDataURL("image/png");
+                a.download = `${RR_CONFIG.pngPrefix}_${document.getElementById("rr_fecha").value}.png`;
+                a.click();
+            } finally {
+                target.style.width = prevWidth;
+                target.style.maxWidth = prevMaxWidth;
+                target.style.minWidth = prevMinWidth;
+            }
         };
         if (typeof window.html2canvas === "function") {
             doCapture();

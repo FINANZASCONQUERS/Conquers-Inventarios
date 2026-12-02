@@ -16045,11 +16045,6 @@ def delete_programacion(id):
         return jsonify(success=False, message='No tienes permiso para eliminar registros.'), 403
 
     registro = _programacion_de_sede_o_404(id)
-
-    # Bloqueo: si último editor fue Refinería y han pasado >30 min, prohibir eliminación (Cartagena y Madrid)
-    if registro.ultimo_editor and registro.ultimo_editor.strip().lower() in NOMBRES_REFINERIA:
-        if registro.fecha_actualizacion and (datetime.utcnow() - registro.fecha_actualizacion) > timedelta(minutes=30):
-            return jsonify(success=False, message='Registro bloqueado: no puede eliminarse después de 30 minutos de la edición de Refinería.'), 403
     try:
         # Los precintos asignados no se pierden con la fila: vuelven a stock.
         _liberar_precintos_de_programacion(registro)
